@@ -47,6 +47,7 @@ async function readApiResponse(response, action) {
 export async function getProfileWithNest(signal) {
   const response = await fetch(`${backendUrl}/api/auth/profile`, {
     credentials: "include",
+    cache: "no-store",
     signal,
   });
   return readApiResponse(response, "Loading profile");
@@ -62,10 +63,11 @@ export async function updateProfileWithNest(profile) {
   return readApiResponse(response, "Saving profile");
 }
 
-export async function logoutWithNest() {
+export async function logoutWithNest({ keepalive = false } = {}) {
   const response = await fetch(`${backendUrl}/api/auth/logout`, {
     method: "POST",
     credentials: "include",
+    keepalive,
   });
   return readApiResponse(response, "Logging out");
 }

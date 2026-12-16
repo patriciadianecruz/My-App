@@ -1,52 +1,38 @@
 ﻿"use client";
-import { getNestHealth, registerWithNest } from "../lib/nest-api";
-import { useEffect, useState } from "react";
+
 import Link from "next/link";
-// Legacy localStorage persistence is kept in lib/storage.js but is disabled here.
-// import { getUsers, saveUsers } from "../lib/storage";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { getNestHealth, loginWithNest } from "../lib/nest-api";
+// Legacy localStorage session handling is kept for reference but is disabled.
+// import { getUsers, saveSession } from "../lib/storage";
 
-const emptyForm = { fullName: "", nickname: "", address: "", birthday: "", contactNumber: "", username: "", email: "", password: "" };
-
-export default function SignupPage() {
-  const [form, setForm] = useState(emptyForm);
+export default function LoginPage() {
+  const router = useRouter();
+  const emptyCredentials = { identifier: "", password: "" };
+  const [credentials, setCredentials] = useState(emptyCredentials);
+  const [backend, setBackend] = useState("checking");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [backend, setBackend] = useState("checking");
-  // const [today, setToday] = useState("");
   const [saving, setSaving] = useState(false);
-  // const today = new Date().toISOString().slice(0, 10);
 
-useEffect(() => {
-    // Set the maximum birthday date after the component mounts
-    const birthdayInput = document.getElementById("birthday");
-
-    if (birthdayInput) {
-        birthdayInput.max = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "Asia/Manila",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit"
-        }).format(new Date());
-    }
-
-    // Check NestJS connection
+  useEffect(() => {
+    const clearRestoredCredentials = (event) => {
+      if (event.persisted) setCredentials(emptyCredentials);
+    };
+        window.addEventListener("pageshow", clearRestoredCredentials);
     const controller = new AbortController();
-    
     getNestHealth(controller.signal)
-        .then((result) => {
-            setBackend(result.success ? "connected" : "offline");
-        })
-        .catch((reason) => {
-            if (reason.name !== "AbortError") {
-                setBackend("offline");
-            }
-        });
-
-    return () => controller.abort();
-}, []);
+      .then((result) => setBackend(result.success ? "connected" : "offline"))
+      .catch((reason) => { if (reason.name !== "AbortError") setBackend("offline"); });
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", clearRestoredCredentials);
+    };
+  }, []);
 
   function change(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    setCredentials((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
   async function submit(event) {
@@ -55,15 +41,14 @@ useEffect(() => {
     setSuccess("");
     setSaving(true);
     try {
-      const result = await registerWithNest(form);
-      // Previous localStorage flow (disabled; account records now persist through NestJS + Prisma):
-      // const existingUsers = getUsers();
-      // const result = await registerWithNest(form, existingUsers.map(({ username, email }) => ({ username, email })));
-      // saveUsers([...existingUsers, { ...result.user, password: form.password }]);
-      setForm(emptyForm);
-      setSuccess(`Signup saved to Neon Postgres. Age: ${result.user.age}.`);
+      await loginWithNest(credentials);
+      // Previous localStorage login flow (disabled):
+      // const result = await loginWithNest(credentials, getUsers());
+      // saveSession(result.user);
+      setCredentials(emptyCredentials);
+      router.replace("/home");
     } catch (reason) {
-      setError(reason.message || "Unable to register this account.");
+      setError(reason.message || "Unable to log in.");
     } finally {
       setSaving(false);
     }
@@ -73,122 +58,51 @@ useEffect(() => {
     <main className="auth-shell">
       <section className="auth-intro">
         {/* <Link className="brand" href="/signup"><span className="brand-mark">A</span><span>vasia</span></Link>
-        <p className="eyebrow">information systems, inc.</p> */}
-        
-      </section>
-      <section className="auth-panel">
-        <div className="panel-heading">
         <p className="eyebrow">YOUR ACCOUNT</p>
-        <h2>Sign up</h2>
-        <p>Please Input your credentials here</p></div>
-
-        {/* <div className={`backend-status ${backend}`}
-         role="status">
-         <span className="status-dot" />
-         NestJS backend: {backend === "checking" ? "checking connection…" : 
-         backend === "connected" ? "connected" : "offline"}
-        </div> */}
-
+        <h1>Welcome back.</h1>
+        <p className="intro-copy">Enter your saved account details. NestJS checks your credentials; this prototype keeps accounts in this browser.</p> */}
+      </section>
+      <section className="auth-panel login-panel">
+        <div className="panel-heading">
+          <p className="eyebrow">SIGN IN</p>
+          <h2>Log in</h2>
+          <p>Use the username or email and password from signup.</p>
+          </div>
+        {/* <div className={`backend-status ${backend}`} role="status">
+        <span className="status-dot" />NestJS backend: {backend === "checking" ? "checking connection…" : backend === "connected" ? "connected" : "offline"}</div> */}
         {error && <p className="form-message error-message" 
         role="alert">{error}</p>}
         {success && <p className="form-message success-message" 
-        role="status">{success}</p>}
+        role="status">{success} <Link href="/home">Continue to home</Link></p>}
         
-        <form className="form-grid" noValidate onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="fullName">Full Name</label>
+        <form autoComplete="off" className="form-grid" noValidate onSubmit={submit}>
+
+          <div className="field field-wide">
+            <label htmlFor="identifier">Username or email</label>
             <input 
-                autoComplete="name" 
-                id="fullName" 
-                name="fullName" 
-                onChange={change} 
-                required value={form.fullName} 
-                />
-            </div>
-          <div className="field">
-            <label htmlFor="nickname">Nickname</label>
-            <input 
-                autoComplete="nickname"
-                id="nickname" name="nickname"
-                onChange={change} 
-                required value={form.nickname} 
-                />
-            </div>
-          <div className="field field-wide"><label htmlFor="address">Address</label>
-          <input 
-                autoComplete="street-address"
-                id="address" 
-                name="address" 
-                onChange={change}
-                required value={form.address} 
-                />
-          </div>
-          <div className="field">
-            <label htmlFor="birthday">Birthday</label>
-            <input
-                autoComplete="bday"
-                id="birthday"
-                name="birthday"
-                onChange={change}
-                required
-                type="date"
-                value={form.birthday}
-            />
-        </div>
-          <div className="field">
-            <label htmlFor="contactNumber">Contact No.</label>
-            <input 
-                autoComplete="tel" 
-                id="contactNumber" 
-                inputMode="numeric" 
-                name="contactNumber" 
-                onChange={change} 
-                required 
-                value={form.contactNumber} 
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="username">Username</label>
-            <input 
-                autoComplete="username" 
-                id="username" 
-                name="username" 
-                onChange={change} 
-                required 
-                value={form.username} 
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="email">Email</label>
-            <input 
-                autoComplete="email" 
-                id="email" 
-                name="email" 
-                onChange={change} 
-                required 
-                type="email" 
-                value={form.email} 
-            />
-          </div>
+              autoComplete="off" 
+              id="identifier" 
+              name="identifier" 
+              onChange={change} 
+              required value={credentials.identifier} 
+              />
+              </div>
           <div className="field field-wide">
             <label htmlFor="password">Password</label>
             <input 
-                autoComplete="new-password" 
+                autoComplete="off" 
                 id="password" 
                 name="password" 
                 onChange={change} 
-                required 
-                type="password" 
-                value={form.password} 
-            />
-            <small>At least 8 characters with uppercase, lowercase, number, and special character.</small>
-          </div>
-          <button className="button button-primary field-wide" disabled={saving} type="submit">
-            {saving ? "Checking signup…" : "Create account"}
-          </button>
+                required type="password" 
+                value={credentials.password} 
+                />
+                </div>
+
+          <button className="button button-primary field-wide" disabled={saving} type="submit">{saving ? "Checking login…" : "Log in"}</button>
         </form>
-        {/* <p className="prototype-note">Your account details are stored in Neon Postgres. Passwords are hashed by the NestJS backend before saving.</p> */}
-        <p className="login-signup-link">Already have an account? <Link href="/login">Log in</Link></p>
+        {/* <p className="prototype-note">Credentials are checked by the NestJS backend against Neon Postgres.</p> */}
+        <p className="login-signup-link">Don’t have an account? <Link href="/signup">Sign up</Link></p>
       </section>
     </main>
   );

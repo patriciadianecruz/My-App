@@ -1,0 +1,41 @@
+﻿# EAS reads this file from the Git repository root and uses it instead of nested .gitignore files.
+# Preserve the existing ignore rules from day6 and day6/next-app.
+
+# Dependencies and generated package directories
+**/node_modules/
+**/.pnp
+**/.pnp.*
+**/.yarn/*
+!**/.yarn/patches
+!**/.yarn/plugins
+!**/.yarn/releases
+!**/.yarn/versions
+
+# Framework and build output
+**/.next/
+**/out/
+**/build/
+**/dist/
+**/coverage/
+**/eas-archive/
+
+# Local environment and credentials
+**/.env
+**/.env.*
+**/*.pem
+
+# Logs and local tooling
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/.pnpm-debug.log*
+**/.DS_Store
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/.vercel/
+
+# Git metadata
+.git/
+
+# Keep the sample environment file
+!**/.env.example
