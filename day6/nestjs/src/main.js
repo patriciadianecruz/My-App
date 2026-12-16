@@ -1,9 +1,13 @@
-import "reflect-metadata";
-import { NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module.js";
+const frontendOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:3000",
+].filter(Boolean);
 
-const app = await NestFactory.create(AppModule);
-app.enableCors({ origin: "http://localhost:3000", credentials: true, methods: ["GET", "POST", "PATCH", "OPTIONS"] });
+app.enableCors({
+  origin: frontendOrigins,
+  credentials: true,
+  methods: ["GET", "POST", "PATCH", "OPTIONS"],
+});
+
 const port = Number(process.env.PORT) || 3001;
-await app.listen(port);
-console.log(`NestJS API listening on http://localhost:${port}/api/health`);
+await app.listen(port, "0.0.0.0");
