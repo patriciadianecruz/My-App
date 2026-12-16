@@ -7,6 +7,8 @@ const app = await NestFactory.create(AppModule);
 const frontendOrigins = [
   process.env.FRONTEND_URL,
   "http://localhost:3000",
+  "frontend-diane-a92b.vercel.app",
+  "frontend-nine-ebon-hdkcemx4h5.vercel.app"
 ].filter(Boolean);
 
 app.enableCors({
